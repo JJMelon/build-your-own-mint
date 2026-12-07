@@ -173,14 +173,13 @@
   (function($) {
     var products = ['transactions']
 
-    var handler = Plaid.create({
-      apiVersion: 'v2',
-      clientName: 'Plaid Quickstart',
-      env: 'development',
-      product: products,
-      key: '<%= PLAID_PUBLIC_KEY %>',
-      // webhook: 'https://your-domain.tld/plaid-webhook',
-      onSuccess: function(public_token) {
+    var handler;
+
+    function initializeLink() {
+      $.post('/create_link_token', function(data) {
+        handler = Plaid.create({
+          token: data.link_token,
+          onSuccess: function(public_token) {
         $.post('/get_access_token', {
           public_token: public_token
         }, function(data) {
@@ -191,8 +190,12 @@
             $('#app, #steps').fadeIn('slow');
           });
         });
-      },
-    });
+          }
+        });
+      });
+    }
+
+    initializeLink();
     var accessToken = qs('access_token');
     if (accessToken != null && accessToken != '') {
       $.post('/set_access_token', {
@@ -208,7 +211,7 @@
     }
 
     $('#link-btn').on('click', function(e) {
-      handler.open();
+      if (handler) handler.open();
     });
 
     $('#get-accounts-btn').on('click', function(e) {
